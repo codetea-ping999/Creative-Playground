@@ -37,3 +37,26 @@ export function svg(d){
   }
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480">'+body+'</svg>';
 }
+
+export function normalizeDNA(d){
+  if(!valid(d))throw new Error("Invalid DNA");
+  const {version,seed,count,twist,scale,palette,shape}=d;
+  return {version,seed,count,twist,scale,palette,shape};
+}
+export function parseDesign(text){
+  if(typeof text!=="string"||text.length>16384)throw new Error("Invalid file size");
+  const value=JSON.parse(text);
+  if(!value||!Number.isSafeInteger(value.generation)||value.generation<0||value.generation>1000000)throw new Error("Invalid generation");
+  return {dna:normalizeDNA(value.dna),generation:value.generation};
+}
+export function cross(a,b){
+  a=normalizeDNA(a);b=normalizeDNA(b);
+  const r=rng((Math.imul(a.seed,31)^b.seed^0x9e3779b9)>>>0);
+  return Array.from({length:4},(_,i)=>({
+    version:1,seed:Math.floor(r()*4294967296),
+    count:i===0?a.count:i===1?b.count:Math.round((a.count+b.count)/2),
+    twist:i%2===0?b.twist:a.twist,
+    scale:Math.round((a.scale+b.scale)*50)/100,
+    palette:i%2===0?b.palette:a.palette,shape:i<2?a.shape:b.shape
+  }));
+}
